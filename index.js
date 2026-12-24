@@ -32,6 +32,7 @@ app.get('/', (req, res) => {
 // Health check endpoint used by Render (healthCheckPath in render.yaml).
 app.get('/health', (req, res) => {
     const discordReady = typeof client.isReady === 'function' && client.isReady();
+    const mongoReady = require('mongoose').connection.readyState === 1;
     const nodeMap = client.riffy && client.riffy.nodeMap;
     const lavalink = nodeMap ? [...nodeMap.values()].map(node => ({
         name: node.name,
@@ -43,6 +44,7 @@ app.get('/health', (req, res) => {
     res.status(200).json({
         status: 'ok',
         discord: discordReady ? 'connected' : 'connecting',
+        mongodb: mongoReady ? 'connected' : 'disconnected',
         lavalink,
         uptimeSeconds: Math.round(process.uptime())
     });
@@ -57,6 +59,7 @@ let shuttingDown = false;
 async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
+    alerts.stop();
     console.log(`🛑 Received ${signal}, shutting down gracefully...`);
     try {
         server.close();

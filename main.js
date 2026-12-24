@@ -178,8 +178,8 @@ class ApplicationBootstrapOrchestrator {
      * Execute database connection establishment with connection pooling
      */
     async executeDatabaseConnectionEstablishment() {
-        await DatabaseConnectionEstablishmentService();
-        console.log('✅ MongoDB connected successfully');
+        const dbConn = await DatabaseConnectionEstablishmentService();
+        if (dbConn) console.log('✅ MongoDB connected successfully');
     }
     
     /**
