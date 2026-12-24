@@ -49,6 +49,7 @@
 | `LAVALINK_REST_VERSION` | | `v4` | Lavalink 版本（`v4` / `v3`） |
 | `LAVALINK_RECONNECT_TRIES` | | `5` | 斷線重連次數 |
 | `LAVALINK_RECONNECT_TIMEOUT` | | `5000` | 重連間隔（毫秒） |
+| `ALERT_WEBHOOK_URL` / `ALERT_MENTION` | | – | 斷線通知，見下方 |
 | `FEATURE_*` | | 見 `.env.example` | 功能開關（`true` / `false`） |
 
 ## 🎵 Lavalink 維護
@@ -86,6 +87,30 @@ LAVALINK_NODES=lava2.example.com:443:pass123:true;lava3.example.com:2333:youshal
 | 401 / Unauthorized | `LAVALINK_PASSWORD` 錯了 |
 | 連得上但搜不到歌 | 節點不支援 YouTube，把 `LAVALINK_SEARCH_PLATFORM` 改成 `scsearch` 試試 |
 | 舊節點完全不能用 | 可能是 Lavalink v3，把 `LAVALINK_REST_VERSION` 改成 `v3` |
+
+## 🔔 斷線通知
+
+Lavalink 節點、Discord 連線或 MongoDB 斷線時，會發訊息到 Discord，恢復時也會再通知一次（附斷線多久）。機器人當機時也會通知。
+
+### 設定（推薦用 Webhook）
+1. Discord 開一個頻道（例如 `#bot-狀態`）→ **編輯頻道 → 整合 → Webhook → 新 Webhook → 複製 Webhook 網址**
+2. Render → **Environment** 新增：
+
+| Key | Value |
+| --- | --- |
+| `ALERT_WEBHOOK_URL` | 剛複製的網址 |
+| `ALERT_MENTION` | 你的 Discord ID（想被 @ 的話，選填） |
+
+> 沒設 Webhook 的話，會改成**私訊** `OWNER_IDS` 裡的人。但如果是機器人自己從 Discord 斷線，私訊就送不出去，所以建議用 Webhook。
+
+### 其他選項
+| Key | 預設 | 說明 |
+| --- | --- | --- |
+| `ALERT_DELAY_SECONDS` | `30` | 斷線超過幾秒才通知，短暫斷線自動重連就不會吵你 |
+| `ALERT_ON_STARTUP` | `false` | 每次啟動/部署也通知（免費方案每次休眠喚醒都會觸發） |
+| `ALERTS_ENABLED` | `true` | 填 `false` 可關閉所有通知 |
+
+> 💡 如果整個 Render 服務掛掉（程式根本沒在跑），它自己無法通知你。可以用 [UptimeRobot](https://uptimerobot.com) 監控 `/health`，它也能設定 Discord Webhook 通知。
 
 > ⚠️ **免費方案注意**：Render 免費 Web Service 閒置 15 分鐘會休眠，機器人會離線。
 > 想 24 小時在線，可以升級成付費方案，或用 UptimeRobot 之類的服務每 5 分鐘 ping 一次 `/health`。

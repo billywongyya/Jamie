@@ -13,6 +13,11 @@ if (missing.length) {
 
 const client = require('./main');
 require('./shiva');
+const alerts = require('./utils/alerts');
+alerts.init(client);
+if (['true', '1', 'yes', 'on'].includes(String(process.env.ALERT_ON_STARTUP || '').toLowerCase())) {
+    alerts.notify('🚀 機器人已啟動', '服務剛啟動或重新部署完成。', false);
+}
 
 const app = express();
 // Render injects PORT; 8888 is kept as the local default.
@@ -66,4 +71,14 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 process.on('unhandledRejection', (reason) => {
     console.error('⚠️ Unhandled promise rejection:', reason);
+});
+
+// On a crash, alert first, then exit so Render restarts the service.
+process.on('uncaughtException', async (err) => {
+    console.error('💥 Uncaught exception:', err);
+    await Promise.race([
+        alerts.notify('💥 機器人當機', `\`\`\`${String(err && err.stack || err).slice(0, 1500)}\`\`\`\nRender 會自動重新啟動。`),
+        new Promise(resolve => setTimeout(resolve, 3000))
+    ]);
+    process.exit(1);
 });

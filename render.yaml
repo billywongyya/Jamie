@@ -39,3 +39,10 @@ services:
         value: ytmsearch
       - key: LAVALINK_REST_VERSION
         value: v4
+      # 斷線通知：Discord Webhook 網址
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      - key: ALERT_MENTION
+        sync: false
+      - key: ALERT_DELAY_SECONDS
+        value: "30"
