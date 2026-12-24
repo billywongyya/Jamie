@@ -1,6 +1,6 @@
 const mongooseConnectionManager = require('mongoose');
 const systemConfiguration = require('../config');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const establishDatabaseConnection = async () => {
     try {

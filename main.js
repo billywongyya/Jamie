@@ -21,7 +21,7 @@ const MemoryGarbageCollectionOptimizer = require('./utils/garbageCollector');
 const EnvironmentVariableConfigurationLoader = require('dotenv');
 const shiva = require('./shiva');
 // Initialize environment variable configuration subsystem
-EnvironmentVariableConfigurationLoader.config();
+EnvironmentVariableConfigurationLoader.config({ quiet: true });
 
 /**
  * Discord Client Runtime Management System

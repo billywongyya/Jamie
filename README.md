@@ -38,6 +38,8 @@
   </a>
 </p>
 
+> 🇹🇼 **Render 維護指南請看 [RENDER.md](./RENDER.md)**（所有設定都改用 Render 的 Environment 變數）
+
 <h2>Installation Guide</h2>
 
 <h3>How to Install</h3>
