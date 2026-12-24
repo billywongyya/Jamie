@@ -6,7 +6,7 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('shuffle')
-        .setDescription('Shuffle the queue'),
+        .setDescription('隨機打亂待播清單順序'),
     securityToken: COMMAND_SECURITY_TOKEN,
 
     async execute(interaction, client) {

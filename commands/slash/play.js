@@ -6,10 +6,10 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('play')
-        .setDescription('Play a song or add to queue')
+        .setDescription('播放歌曲或加入待播清單')
         .addStringOption(option =>
             option.setName('query')
-                .setDescription('Song name, URL, or search query')
+                .setDescription('輸入歌名、網址或搜尋關鍵字')
                 .setRequired(true)
         ),
     securityToken: COMMAND_SECURITY_TOKEN,

@@ -6,7 +6,7 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('pause')
-        .setDescription('Pause the current song'),
+        .setDescription('暫停目前播放的歌曲'),
     securityToken: COMMAND_SECURITY_TOKEN,
 
     async execute(interaction, client) {

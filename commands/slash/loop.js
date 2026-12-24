@@ -6,15 +6,15 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('loop')
-        .setDescription('Set loop mode')
+        .setDescription('設定循環播放模式')
         .addStringOption(option =>
             option.setName('mode')
-                .setDescription('Loop mode')
+                .setDescription('選擇循環模式')
                 .setRequired(true)
                 .addChoices(
-                    { name: 'Off', value: 'none' },
-                    { name: 'Track', value: 'track' },
-                    { name: 'Queue', value: 'queue' }
+                    { name: '關閉循環', value: 'none' },
+                    { name: '單曲循環', value: 'track' },
+                    { name: '清單循環', value: 'queue' }
                 )
         ),
     securityToken: COMMAND_SECURITY_TOKEN,

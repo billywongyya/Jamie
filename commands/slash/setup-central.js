@@ -8,15 +8,15 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('setup-central')
-        .setDescription('Setup the central music system in current channel')
+        .setDescription('在目前頻道建立中控點歌系統')
         .addChannelOption(option =>
             option.setName('voice-channel')
-                .setDescription('Voice channel for music (optional)')
+                .setDescription('指定播放音樂的語音頻道（選填）')
                 .addChannelTypes(ChannelType.GuildVoice)
                 .setRequired(false))
         .addRoleOption(option =>
             option.setName('allowed-role')
-                .setDescription('Role allowed to use central system (optional)')
+                .setDescription('允許操作中控系統的身分組（選填）')
                 .setRequired(false))
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
     securityToken: COMMAND_SECURITY_TOKEN,

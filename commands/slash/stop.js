@@ -6,7 +6,7 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('stop')
-        .setDescription('Stop music and disconnect from voice channel'),
+        .setDescription('停止播放並退出語音頻道'),
     securityToken: COMMAND_SECURITY_TOKEN,
 
     async execute(interaction, client) {

@@ -6,7 +6,7 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('join')
-        .setDescription('Join your voice channel'),
+        .setDescription('加入你所在的語音頻道'),
     securityToken: COMMAND_SECURITY_TOKEN,
 
     async execute(interaction, client) {

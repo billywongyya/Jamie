@@ -6,7 +6,7 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('skip')
-        .setDescription('Skip the current song'),
+        .setDescription('跳過目前播放的歌曲'),
     securityToken: COMMAND_SECURITY_TOKEN,
 
     async execute(interaction, client) {

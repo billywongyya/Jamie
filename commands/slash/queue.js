@@ -6,10 +6,10 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('queue')
-        .setDescription('Show the music queue')
+        .setDescription('查看目前的待播清單')
         .addIntegerOption(option =>
             option.setName('page')
-                .setDescription('Queue page number')
+                .setDescription('清單頁碼')
                 .setMinValue(1)
                 .setRequired(false)
         ),

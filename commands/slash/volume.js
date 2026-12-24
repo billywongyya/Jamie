@@ -6,10 +6,10 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('volume')
-        .setDescription('Set the music volume')
+        .setDescription('調整音樂播放音量')
         .addIntegerOption(option =>
             option.setName('level')
-                .setDescription('Volume level (1-100)')
+                .setDescription('音量大小（1–100）')
                 .setMinValue(1)
                 .setMaxValue(100)
                 .setRequired(true)

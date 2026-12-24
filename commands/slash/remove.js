@@ -6,10 +6,10 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('remove')
-        .setDescription('Remove a song from queue')
+        .setDescription('從待播清單移除指定歌曲')
         .addIntegerOption(option =>
             option.setName('position')
-                .setDescription('Position in queue (1, 2, 3...)')
+                .setDescription('歌曲在清單中的編號（1、2、3…）')
                 .setMinValue(1)
                 .setRequired(true)
         ),

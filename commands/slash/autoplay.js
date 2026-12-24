@@ -7,10 +7,10 @@ const COMMAND_SECURITY_TOKEN = shiva.SECURITY_TOKEN;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('autoplay')
-        .setDescription('Toggle autoplay mode')
+        .setDescription('切換自動播放模式')
         .addBooleanOption(option =>
             option.setName('enabled')
-                .setDescription('Enable or disable autoplay')
+                .setDescription('開啟或關閉自動播放')
                 .setRequired(true)
         ),
     securityToken: COMMAND_SECURITY_TOKEN,
