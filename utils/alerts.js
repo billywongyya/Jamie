@@ -4,13 +4,14 @@
  * Sends a message when Lavalink nodes, the Discord gateway or MongoDB disconnect,
  * and another when they recover.
  *
- * Delivery:
- *   1. ALERT_WEBHOOK_URL (recommended) – works even when the bot itself is offline from Discord.
- *   2. Otherwise DM every user in OWNER_IDS (needs the bot to be connected to Discord).
+ * Delivery (both run independently by default):
+ *   1. ALERT_WEBHOOK_URL – sends to Discord webhook (works even when bot itself is offline).
+ *   2. DM every user in OWNER_IDS (enabled by default; set ALERT_DM_OWNERS=false to disable).
  *
  * Env vars:
  *   ALERT_WEBHOOK_URL   Discord webhook URL (Channel settings → Integrations → Webhooks)
  *   ALERT_MENTION       Discord user ID to @mention in webhook alerts (optional)
+ *   ALERT_DM_OWNERS     true/false – also DM users in OWNER_IDS (default true)
  *   ALERTS_ENABLED      true/false (default true)
  *   ALERT_DELAY_SECONDS Only alert if still disconnected after N seconds (default 30),
  *                       so quick auto-reconnects don't spam you.
@@ -20,6 +21,7 @@ const config = require('../config');
 
 const env = process.env;
 const ENABLED = !['false', '0', 'no', 'off'].includes(String(env.ALERTS_ENABLED || 'true').toLowerCase());
+const DM_OWNERS = !['false', '0', 'no', 'off'].includes(String(env.ALERT_DM_OWNERS || 'true').toLowerCase());
 const WEBHOOK_URL = (env.ALERT_WEBHOOK_URL || '').trim();
 const MENTION = (env.ALERT_MENTION || '').trim();
 const DELAY_MS = (parseInt(env.ALERT_DELAY_SECONDS, 10) >= 0 ? parseInt(env.ALERT_DELAY_SECONDS, 10) : 30) * 1000;
@@ -51,7 +53,9 @@ async function sendViaWebhook(embed) {
 }
 
 async function sendViaDM(embed) {
-    if (!client || !client.isReady()) throw new Error('bot not connected to Discord');
+    if (!client || typeof client.isReady !== 'function' || !client.isReady()) {
+        throw new Error('bot not connected to Discord');
+    }
     for (const id of config.bot.ownerIds) {
         const user = await client.users.fetch(id).catch(() => null);
         if (user) await user.send({ embeds: [embed] }).catch(err => console.error(`⚠️ Could not DM ${id}:`, err.message));
@@ -67,12 +71,19 @@ async function send(title, description, color) {
         timestamp: new Date().toISOString(),
         footer: { text: serviceName() }
     };
-    try {
-        if (WEBHOOK_URL) await sendViaWebhook(embed);
-        else await sendViaDM(embed);
-    } catch (err) {
-        console.error('⚠️ Failed to send disconnect alert:', err.message);
+
+    const tasks = [];
+    if (WEBHOOK_URL) {
+        tasks.push(
+            sendViaWebhook(embed).catch(err => console.error('⚠️ Failed to send webhook alert:', err.message))
+        );
     }
+    if (DM_OWNERS && config.bot.ownerIds.length > 0) {
+        tasks.push(
+            sendViaDM(embed).catch(err => console.error('⚠️ Failed to send DM alert:', err.message))
+        );
+    }
+    await Promise.all(tasks);
 }
 
 function formatDuration(ms) {
@@ -111,7 +122,10 @@ function init(discordClient) {
         console.log('🔕 Disconnect alerts disabled (ALERTS_ENABLED=false)');
         return;
     }
-    console.log(`🔔 Disconnect alerts → ${WEBHOOK_URL ? 'Discord webhook' : `DM to owners (${config.bot.ownerIds.join(', ')})`}, delay ${DELAY_MS / 1000}s`);
+    const targets = [];
+    if (WEBHOOK_URL) targets.push('Discord webhook');
+    if (DM_OWNERS && config.bot.ownerIds.length > 0) targets.push(`DM to owners (${config.bot.ownerIds.join(', ')})`);
+    console.log(`🔔 Disconnect alerts → ${targets.join(' + ') || 'none'}, delay ${DELAY_MS / 1000}s`);
 
     // --- Lavalink ---
     const riffy = client.riffy;

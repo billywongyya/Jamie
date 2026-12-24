@@ -92,20 +92,21 @@ LAVALINK_NODES=lava2.example.com:443:pass123:true;lava3.example.com:2333:youshal
 
 Lavalink 節點、Discord 連線或 MongoDB 斷線時，會發訊息到 Discord，恢復時也會再通知一次（附斷線多久）。機器人當機時也會通知。
 
-### 設定（推薦用 Webhook）
+### 設定（Webhook + 私訊同時通知）
 1. Discord 開一個頻道（例如 `#bot-狀態`）→ **編輯頻道 → 整合 → Webhook → 新 Webhook → 複製 Webhook 網址**
-2. Render → **Environment** 新增：
+2. Render → **Environment** 新增（並確認 `OWNER_IDS` 有填你的 Discord ID）：
 
 | Key | Value |
 | --- | --- |
 | `ALERT_WEBHOOK_URL` | 剛複製的網址 |
-| `ALERT_MENTION` | 你的 Discord ID（想被 @ 的話，選填） |
+| `ALERT_MENTION` | 你的 Discord ID（想在頻道被 @ 的話，選填） |
 
-> 沒設 Webhook 的話，會改成**私訊** `OWNER_IDS` 裡的人。但如果是機器人自己從 Discord 斷線，私訊就送不出去，所以建議用 Webhook。
+> 預設會**同時發送 Webhook 與私訊 `OWNER_IDS` 裡的人**。若剛好是機器人自己與 Discord 斷線，私訊會暫時送不出去，但 Webhook 依然能照常送達。
 
 ### 其他選項
 | Key | 預設 | 說明 |
 | --- | --- | --- |
+| `ALERT_DM_OWNERS` | `true` | 是否私訊 `OWNER_IDS`（設 `false` 則只發 Webhook） |
 | `ALERT_DELAY_SECONDS` | `30` | 斷線超過幾秒才通知，短暫斷線自動重連就不會吵你 |
 | `ALERT_ON_STARTUP` | `false` | 每次啟動/部署也通知（免費方案每次休眠喚醒都會觸發） |
 | `ALERTS_ENABLED` | `true` | 填 `false` 可關閉所有通知 |
