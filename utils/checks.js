@@ -105,6 +105,11 @@ class ConditionChecker {
                 return null;
             }
 
+            const isIdle = !conditions.isPlaying && !conditions.isPaused && conditions.queueLength === 0;
+            if (isIdle && action === 'play') {
+                return null;
+            }
+
             return '❌ I\'m already playing music in a different voice channel!';
         }
 

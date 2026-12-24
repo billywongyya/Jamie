@@ -27,6 +27,14 @@ function int(name, defaultValue) {
     return Number.isNaN(parsed) ? defaultValue : parsed;
 }
 
+/** Parse a non-negative number (decimals allowed); fall back to default when unset or invalid. */
+function num(name, defaultValue) {
+    const raw = env[name];
+    if (raw === undefined || raw.trim() === '') return defaultValue;
+    const parsed = parseFloat(raw);
+    return Number.isNaN(parsed) || parsed < 0 ? defaultValue : parsed;
+}
+
 /** Parse a comma separated list, e.g. "123,456". */
 function list(name, defaultValue) {
     const raw = env[name];
@@ -122,7 +130,8 @@ const config = {
         ownerIds: list('OWNER_IDS', ['618814882602811397']),
         embedColor: color('EMBED_COLOR', 0x00AE86),
         supportServer: env.SUPPORT_SERVER || 'https://discord.gg/xQF9f9yUEM',
-        defaultStatus: env.BOT_STATUS || '🎵 Ready for music!'
+        defaultStatus: env.BOT_STATUS || '🎵 Ready for music!',
+        idleDisconnectMinutes: num('IDLE_DISCONNECT_MINUTES', 10)
     },
 
     /**

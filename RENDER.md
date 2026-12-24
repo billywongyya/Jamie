@@ -42,6 +42,7 @@
 | `EMBED_COLOR` | | `#00AE86` | Embed 顏色 |
 | `SUPPORT_SERVER` | | GlaceYT Discord | 支援伺服器連結 |
 | `BOT_STATUS` | | `🎵 Ready for music!` | 預設狀態文字 |
+| `IDLE_DISCONNECT_MINUTES` | | `10` | 播完歌後幾分鐘沒人點歌自動退出語音（填 `0` 則播完立刻退出） |
 | `LAVALINK_HOST` / `PORT` / `PASSWORD` / `SECURE` | | 公共節點 | Lavalink 主節點 |
 | `LAVALINK_NAME` | | `main` | 主節點名稱（顯示在 log / `/health`） |
 | `LAVALINK_NODES` | | – | 備用節點，見下方 |
