@@ -1,0 +1,48 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Render → New → Blueprint → 選這個 repo，就會依照這份設定建立服務。
+# 標示 sync: false 的變數，Render 會在建立時要你在 Dashboard 填值（不會存進 Git）。
+services:
+  - type: web
+    name: jamie
+    runtime: node
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --omit=dev || npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # --- 必填 ---
+      - key: TOKEN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      # --- 選填（不填就用 config.js 的預設值）---
+      - key: OWNER_IDS
+        sync: false
+      - key: BOT_PREFIX
+        value: "!"
+      - key: LAVALINK_HOST
+        sync: false
+      - key: LAVALINK_PORT
+        sync: false
+      - key: LAVALINK_PASSWORD
+        sync: false
+      - key: LAVALINK_SECURE
+        sync: false
+      # 備用節點：host:port:password:secure，多個用 ; 分隔
+      - key: LAVALINK_NODES
+        sync: false
+      - key: LAVALINK_SEARCH_PLATFORM
+        value: ytmsearch
+      - key: LAVALINK_REST_VERSION
+        value: v4
+      # 斷線通知：Discord Webhook 網址
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      - key: ALERT_MENTION
+        sync: false
+      - key: ALERT_DELAY_SECONDS
+        value: "30"

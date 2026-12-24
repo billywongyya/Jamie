@@ -1,106 +1,156 @@
 /**
- * Ultimate Music Bot - 
- * 
- * @fileoverview 
+ * Ultimate Music Bot - Configuration
+ *
+ * @fileoverview All settings are read from environment variables so the bot
+ *               can be maintained entirely from the Render dashboard
+ *               (Environment tab) without touching code.
  * @module ConfigurationManager
  * @version 1.0.0
  * @author GlaceYT
  */
 
-const EnvironmentVariableProcessor = require('process').env;
+// Load .env for local development (on Render, variables come from the dashboard).
+require('dotenv').config({ quiet: true });
 
-class EnterpriseConfigurationManager {
-    constructor() {
-        this.initializeConfigurationFramework();
-    }
-    initializeConfigurationFramework() {
-        return this.constructPrimaryConfigurationSchema();
-    }
-    constructPrimaryConfigurationSchema() {
-        return {
-            discord: {
-                token: EnvironmentVariableProcessor.TOKEN || ""
-            },
-            mongodb: {
-                uri: EnvironmentVariableProcessor.MONGODB_URI || ""  
-            },
-            
-            /**
-             * 🎵 LAVALINK AUDIO SERVER CONFIGURATION
-             * Configure your Lavalink server for audio processing
-             */
-            lavalink: {
-    host: EnvironmentVariableProcessor.LAVALINK_HOST || "lavalink.bloxcraftcreations.dpdns.org",
-    port: EnvironmentVariableProcessor.LAVALINK_PORT || 443,
-    password: EnvironmentVariableProcessor.LAVALINK_PASSWORD || "phoenix",
-    secure: EnvironmentVariableProcessor.LAVALINK_SECURE ? EnvironmentVariableProcessor.LAVALINK_SECURE === 'true' : true
-},
-            
-            /**
-             * 🤖 BOT BEHAVIOR CONFIGURATION
-             * Customize your bot's appearance and basic behavior
-             */
-            bot: {
-                prefix: EnvironmentVariableProcessor.BOT_PREFIX || "!",  // 👈 prefix (!, ?, etc)
-                ownerIds: ["618814882602811397"],      // 👈 ADD YOUR DISCORD ID HERE
-                embedColor: 0x00AE86,               // 👈 Bot embed color (hex)
-                supportServer: "https://discord.gg/xQF9f9yUEM",    // 👈 Your support server link
-                defaultStatus: "🎵 Ready for music!"         // 👈 Bot status message
-            },
-            
-            features: this.constructAdvancedFeatureConfiguration()
-        };
-    }
-    
-    constructAdvancedFeatureConfiguration() {
-        return {
-            autoplay: true,           // 👈 Auto-play related songs when queue ends
-            centralSystem: true,      // 👈 Enable central music control system
-            autoVcCreation: true,     // 👈 🔥 PREMIUM: Auto voice channel creation
-            updateStatus: true,       // 👈 Update bot status with current song  
-            autoDeaf: true,           // 👈 Auto-deafen bot in voice channels
-            autoMute: false,          // 👈 Auto-mute bot in voice channels
-            resetOnEnd: true          // 👈 Reset player when queue ends
-        };
-    }
+const env = process.env;
+
+/** Parse "true"/"false"/"1"/"0"/"yes"/"no"; fall back to default when unset. */
+function bool(name, defaultValue) {
+    const raw = env[name];
+    if (raw === undefined || raw.trim() === '') return defaultValue;
+    return ['true', '1', 'yes', 'on'].includes(raw.trim().toLowerCase());
 }
 
-const enterpriseConfigurationInstance = new EnterpriseConfigurationManager();
-const primaryApplicationConfiguration = enterpriseConfigurationInstance.initializeConfigurationFramework();
+/** Parse an integer; fall back to default when unset or invalid. */
+function int(name, defaultValue) {
+    const parsed = parseInt(env[name], 10);
+    return Number.isNaN(parsed) ? defaultValue : parsed;
+}
+
+/** Parse a comma separated list, e.g. "123,456". */
+function list(name, defaultValue) {
+    const raw = env[name];
+    if (!raw || raw.trim() === '') return defaultValue;
+    return raw.split(',').map(s => s.trim()).filter(Boolean);
+}
+
+/** Parse a hex colour such as "#00AE86", "0x00AE86" or "00AE86". */
+function color(name, defaultValue) {
+    const raw = env[name];
+    if (!raw || raw.trim() === '') return defaultValue;
+    const parsed = parseInt(raw.trim().replace(/^#|^0x/i, ''), 16);
+    return Number.isNaN(parsed) ? defaultValue : parsed;
+}
 
 /**
- * Export configuration for application-wide utilization
- * 
- * @type {Object} Comprehensive application configuration object
+ * Parse backup Lavalink nodes from LAVALINK_NODES.
+ *
+ * Simple format (one node per entry, separated by ";" or new lines):
+ *   host:port:password:secure
+ *   e.g. lava.example.com:443:mypass:true; lava2.example.com:2333:youshallnotpass:false
+ *
+ * JSON format is also accepted:
+ *   [{"name":"backup","host":"lava.example.com","port":443,"password":"pass","secure":true}]
  */
-module.exports = primaryApplicationConfiguration;
+function parseLavalinkNodes(raw) {
+    if (!raw || raw.trim() === '') return [];
+    const text = raw.trim();
+
+    if (text.startsWith('[')) {
+        try {
+            return JSON.parse(text).map((n, i) => ({
+                name: n.name || `backup-${i + 1}`,
+                host: n.host,
+                port: Number(n.port) || 2333,
+                password: n.password || 'youshallnotpass',
+                secure: n.secure === true || n.secure === 'true'
+            })).filter(n => n.host);
+        } catch (err) {
+            console.error('❌ LAVALINK_NODES is not valid JSON, ignoring it:', err.message);
+            return [];
+        }
+    }
+
+    return text.split(/[;\n]+/).map(s => s.trim()).filter(Boolean).map((entry, i) => {
+        const parts = entry.split(':');
+        const last = parts[parts.length - 1].toLowerCase();
+        const hasSecure = parts.length >= 4 && ['true', 'false'].includes(last);
+        const secure = hasSecure ? last === 'true' : false;
+        const core = hasSecure ? parts.slice(0, -1) : parts;
+        return {
+            name: `backup-${i + 1}`,
+            host: core[0],
+            port: Number(core[1]) || 2333,
+            // Password may itself contain ":" so join the rest back together.
+            password: core.slice(2).join(':') || 'youshallnotpass',
+            secure
+        };
+    }).filter(n => n.host);
+}
+
+const config = {
+    discord: {
+        token: env.TOKEN || ''
+    },
+    mongodb: {
+        uri: env.MONGODB_URI || ''
+    },
+
+    /**
+     * 🎵 LAVALINK AUDIO SERVER CONFIGURATION
+     * Primary node: LAVALINK_HOST / PORT / PASSWORD / SECURE
+     * Backup nodes: LAVALINK_NODES (see parseLavalinkNodes below)
+     */
+    lavalink: {
+        name: env.LAVALINK_NAME || 'main',
+        host: env.LAVALINK_HOST || 'lavalink.bloxcraftcreations.dpdns.org',
+        port: int('LAVALINK_PORT', 443),
+        password: env.LAVALINK_PASSWORD || 'phoenix',
+        secure: bool('LAVALINK_SECURE', true),
+        backupNodes: parseLavalinkNodes(env.LAVALINK_NODES),
+        searchPlatform: env.LAVALINK_SEARCH_PLATFORM || 'ytmsearch',
+        restVersion: env.LAVALINK_REST_VERSION || 'v4',
+        reconnectTries: int('LAVALINK_RECONNECT_TRIES', 5),
+        reconnectTimeout: int('LAVALINK_RECONNECT_TIMEOUT', 5000)
+    },
+
+    /**
+     * 🤖 BOT BEHAVIOR CONFIGURATION
+     */
+    bot: {
+        prefix: env.BOT_PREFIX || '!',
+        ownerIds: list('OWNER_IDS', ['618814882602811397']),
+        embedColor: color('EMBED_COLOR', 0x00AE86),
+        supportServer: env.SUPPORT_SERVER || 'https://discord.gg/xQF9f9yUEM',
+        defaultStatus: env.BOT_STATUS || '🎵 Ready for music!'
+    },
+
+    /**
+     * ⚙️ FEATURE TOGGLES
+     */
+    features: {
+        autoplay: bool('FEATURE_AUTOPLAY', true),
+        centralSystem: bool('FEATURE_CENTRAL_SYSTEM', true),
+        autoVcCreation: bool('FEATURE_AUTO_VC_CREATION', true),
+        updateStatus: bool('FEATURE_UPDATE_STATUS', true),
+        autoDeaf: bool('FEATURE_AUTO_DEAF', true),
+        autoMute: bool('FEATURE_AUTO_MUTE', false),
+        resetOnEnd: bool('FEATURE_RESET_ON_END', true)
+    }
+};
+
+module.exports = config;
 
 /**
  * =========================================
- * 📚 CONFIGURATION GUIDE FOR USERS
+ * 📚 CONFIGURATION GUIDE
  * =========================================
- * 
- * 🔑 REQUIRED SETUP (YOU MUST DO THESE):
- * 1. Add your Discord bot token to "discord.token"
- * 2. Add your MongoDB connection URI to "mongodb.uri" 
- * 3. Add your Discord user ID to "bot.ownerIds" array
- * 
- * 🎛️ OPTIONAL CUSTOMIZATION:
- * - Change bot prefix in "bot.prefix"
- * - Modify embed color in "bot.embedColor" 
- * - Update support server link in "bot.supportServer"
- * - Toggle features on/off in the "features" section
- * 
- * 🌍 ENVIRONMENT VARIABLES (RECOMMENDED):
- * Instead of editing this file, you can use .env file:
- * TOKEN=your_bot_token_here
- * MONGODB_URI=your_mongodb_uri_here
- * BOT_PREFIX=!
- * 
+ * Do NOT edit values here. Set environment variables instead:
+ *   - On Render: Dashboard → your service → Environment
+ *   - Locally:   copy .env.example to .env
+ *
+ * See .env.example for the full list of variables.
+ *
  * ⚠️ SECURITY WARNING:
- * Never share your bot token or database URI publicly!
- * Use environment variables in production!
+ * Never commit your bot token or database URI to GitHub!
  */
-
-
-

@@ -21,7 +21,7 @@ const MemoryGarbageCollectionOptimizer = require('./utils/garbageCollector');
 const EnvironmentVariableConfigurationLoader = require('dotenv');
 const shiva = require('./shiva');
 // Initialize environment variable configuration subsystem
-EnvironmentVariableConfigurationLoader.config();
+EnvironmentVariableConfigurationLoader.config({ quiet: true });
 
 /**
  * Discord Client Runtime Management System
@@ -90,8 +90,13 @@ class DiscordClientRuntimeManager {
                         guildContextResolution.shard.send(audioPayloadTransmissionData);
                     }
                 },
-                defaultSearchPlatform: "ytmsearch",
-                restVersion: "v4"
+                defaultSearchPlatform: SystemConfigurationManager.lavalink.searchPlatform,
+                restVersion: SystemConfigurationManager.lavalink.restVersion,
+                reconnectTries: SystemConfigurationManager.lavalink.reconnectTries,
+                reconnectTimeout: SystemConfigurationManager.lavalink.reconnectTimeout,
+                // Move playing guilds to another node when one goes down (only matters with backup nodes)
+                migrateOnDisconnect: audioNodeConfigurationRegistry.length > 1,
+                migrateOnFailure: audioNodeConfigurationRegistry.length > 1
             }
         );
         
@@ -105,14 +110,19 @@ class DiscordClientRuntimeManager {
     constructAudioNodeConfiguration() {
         const systemConfiguration = SystemConfigurationManager;
         
-        return [
+        const lavalink = systemConfiguration.lavalink;
+        const nodes = [
             {
-                host: systemConfiguration.lavalink.host,
-                password: systemConfiguration.lavalink.password,
-                port: systemConfiguration.lavalink.port,
-                secure: systemConfiguration.lavalink.secure
-            }
+                name: lavalink.name,
+                host: lavalink.host,
+                password: lavalink.password,
+                port: lavalink.port,
+                secure: lavalink.secure
+            },
+            ...lavalink.backupNodes
         ];
+        console.log(`🎛️ Lavalink nodes: ${nodes.map(n => `${n.name} (${n.host}:${n.port}${n.secure ? ", ssl" : ""})`).join(", ")}`);
+        return nodes;
     }
     
     /**
