@@ -108,10 +108,11 @@ Lavalink 節點、Discord 連線或 MongoDB 斷線時，會發訊息到 Discord�
 | --- | --- | --- |
 | `ALERT_DM_OWNERS` | `true` | 是否私訊 `OWNER_IDS`（設 `false` 則只發 Webhook） |
 | `ALERT_DELAY_SECONDS` | `30` | 斷線超過幾秒才通知，短暫斷線自動重連就不會吵你 |
+| `ALERT_ON_SHUTDOWN` | `true` | 收到 Render 關機／休眠訊號（`SIGTERM`）時立刻通知 |
 | `ALERT_ON_STARTUP` | `false` | 每次啟動/部署也通知（免費方案每次休眠喚醒都會觸發） |
 | `ALERTS_ENABLED` | `true` | 填 `false` 可關閉所有通知 |
+| `KEEP_ALIVE` | `true` | 每 10 分鐘自動 ping 自己的 `/health`，防止 Render 免費方案滿 15 分鐘休眠 |
 
-> 💡 如果整個 Render 服務掛掉（程式根本沒在跑），它自己無法通知你。可以用 [UptimeRobot](https://uptimerobot.com) 監控 `/health`，它也能設定 Discord Webhook 通知。
+> 💡 如果整個 Render 服務已經在休眠或當掉（程式根本沒在跑），它自己無法喚醒或通知你。建議搭配免費的 [UptimeRobot](https://uptimerobot.com) 每 5 分鐘監控 `/health`，既能自動喚醒服務，也能設定 Discord Webhook 通知。
 
-> ⚠️ **免費方案注意**：Render 免費 Web Service 閒置 15 分鐘會休眠，機器人會離線。
-> 想 24 小時在線，可以升級成付費方案，或用 UptimeRobot 之類的服務每 5 分鐘 ping 一次 `/health`。
+> ⚠️ **免費方案注意**：Render 免費帳號每個月共 750 小時免費額度（單一服務 24 小時運行一個月最多 744 小時，剛好夠跑一隻機器人；若同帳號還有其他免費 Web Service，月底額度用完會暫停，想讓它閒置自動休眠省時數可設 `KEEP_ALIVE=false`）。

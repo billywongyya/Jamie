@@ -54,17 +54,53 @@ const server = app.listen(port, () => {
     console.log(`🔗 Web server listening on port ${port} (credits: GlaceYT)`);
 });
 
-// Render sends SIGTERM before stopping the old instance during a redeploy.
+// Prevent Render Free Tier from spinning down after 15 minutes of no HTTP traffic.
+// Render auto-injects RENDER_EXTERNAL_URL on Web Services; set KEEP_ALIVE=false to allow sleeping.
+const keepAliveEnabled = !['false', '0', 'no', 'off'].includes(String(process.env.KEEP_ALIVE || 'true').toLowerCase());
+const keepAliveBaseUrl = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+let keepAliveTimer = null;
+if (keepAliveEnabled && keepAliveBaseUrl) {
+    const minutes = parseFloat(process.env.KEEP_ALIVE_INTERVAL_MINUTES) > 0
+        ? parseFloat(process.env.KEEP_ALIVE_INTERVAL_MINUTES)
+        : 10;
+    const targetUrl = `${keepAliveBaseUrl}/health`;
+    console.log(`💓 Keep-alive enabled: pinging ${targetUrl} every ${minutes} min to prevent Render 15-min sleep`);
+    keepAliveTimer = setInterval(() => {
+        fetch(targetUrl).catch(err => console.warn('⚠️ Keep-alive ping failed:', err.message));
+    }, Math.round(minutes * 60 * 1000));
+    if (typeof keepAliveTimer.unref === 'function') keepAliveTimer.unref();
+}
+
+// Render sends SIGTERM when putting a Free service to sleep after 15 min idle, or during a redeploy/stop.
+const alertOnShutdown = !['false', '0', 'no', 'off'].includes(String(process.env.ALERT_ON_SHUTDOWN || 'true').toLowerCase());
 let shuttingDown = false;
 async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
-    alerts.stop();
+    if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+    }
     console.log(`🛑 Received ${signal}, shutting down gracefully...`);
+    if (alertOnShutdown) {
+        const uptimeText = alerts.formatDuration(process.uptime() * 1000);
+        await Promise.race([
+            alerts.notify(
+                `🛑 機器人正在關閉 (${signal})`,
+                `收到 Render 的關閉訊號（本次已運行：**${uptimeText}**）。\n可能原因：**Render 免費方案閒置 15 分鐘自動休眠**，或正在**重新部署／手動重啟**。`,
+                true
+            ),
+            new Promise(resolve => setTimeout(resolve, 4000))
+        ]);
+    }
+    alerts.stop();
     try {
         server.close();
         await client.destroy();
-        await require('mongoose').connection.close();
+        await Promise.race([
+            require('mongoose').connection.close(true),
+            new Promise(resolve => setTimeout(resolve, 3000))
+        ]);
     } catch (err) {
         console.error('Error during shutdown:', err);
     } finally {

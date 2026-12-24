@@ -56,6 +56,7 @@ async function sendViaWebhook(embed) {
         body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error(`Webhook HTTP ${res.status}`);
+    console.log(`📨 Webhook alert sent: ${embed.title}`);
 }
 
 /** Fallback DM sender via Discord HTTPS REST API when WebSocket client is not ready. */
@@ -91,6 +92,7 @@ async function sendViaDM(embed) {
             } else {
                 await sendViaRestDM(id, embed);
             }
+            console.log(`📨 DM alert sent to ${id}: ${embed.title}`);
         } catch (err) {
             console.error(`⚠️ Could not DM ${id}:`, err.message);
         }
@@ -262,6 +264,12 @@ function init(discordClient) {
     if (WEBHOOK_URL) targets.push('Discord webhook');
     if (DM_OWNERS && config.bot.ownerIds.length > 0) targets.push(`DM to owners (${config.bot.ownerIds.join(', ')})`);
     console.log(`🔔 Disconnect alerts → ${targets.join(' + ') || 'none'}, delay ${DELAY_MS / 1000}s`);
+    if (!WEBHOOK_URL) {
+        console.log('ℹ️ ALERT_WEBHOOK_URL is not set — webhook channel alerts are skipped');
+    }
+    if (DM_OWNERS && (!env.OWNER_IDS || !env.OWNER_IDS.trim())) {
+        console.warn('⚠️ OWNER_IDS is not set in Environment (still using template default 618814882602811397 — set OWNER_IDS to your Discord ID to receive DMs!)');
+    }
 
     // --- Lavalink ---
     const riffy = client.riffy;
@@ -302,12 +310,12 @@ function init(discordClient) {
     startMongoWatchdog();
 }
 
-/** Immediate alert (no delay) – used for crashes / startup. */
+/** Immediate alert (no delay) – used for crashes / startup / shutdown. */
 function notify(title, description, isError = true) {
     return send(title, description, isError ? COLOR_DOWN : COLOR_UP);
 }
 
-/** Stop alerts during graceful shutdown so normal redeploys don't trigger false alarms. */
+/** Stop alerts during graceful shutdown so normal cleanup doesn't queue stray timers. */
 function stop() {
     stopped = true;
     if (mongoWatchTimer) {
@@ -320,4 +328,4 @@ function stop() {
     outages.clear();
 }
 
-module.exports = { init, notify, down, up, stop, attachNativeMongoClient };
+module.exports = { init, notify, down, up, stop, attachNativeMongoClient, formatDuration };
