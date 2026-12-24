@@ -16,7 +16,9 @@ require('./shiva');
 const alerts = require('./utils/alerts');
 alerts.init(client);
 if (['true', '1', 'yes', 'on'].includes(String(process.env.ALERT_ON_STARTUP || '').toLowerCase())) {
-    alerts.notify('🚀 機器人已啟動', '服務剛啟動或重新部署完成。', false);
+    client.once('clientReady', () => {
+        alerts.notify('🚀 機器人已啟動', '服務剛啟動或重新部署完成。', false);
+    });
 }
 
 const app = express();
