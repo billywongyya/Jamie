@@ -32,3 +32,10 @@ services:
         sync: false
       - key: LAVALINK_SECURE
         sync: false
+      # 備用節點：host:port:password:secure，多個用 ; 分隔
+      - key: LAVALINK_NODES
+        sync: false
+      - key: LAVALINK_SEARCH_PLATFORM
+        value: ytmsearch
+      - key: LAVALINK_REST_VERSION
+        value: v4

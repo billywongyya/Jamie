@@ -25,9 +25,18 @@ app.get('/', (req, res) => {
 // Health check endpoint used by Render (healthCheckPath in render.yaml).
 app.get('/health', (req, res) => {
     const discordReady = typeof client.isReady === 'function' && client.isReady();
+    const nodeMap = client.riffy && client.riffy.nodeMap;
+    const lavalink = nodeMap ? [...nodeMap.values()].map(node => ({
+        name: node.name,
+        host: node.host,
+        port: node.port,
+        connected: Boolean(node.connected),
+        players: node.stats && typeof node.stats.players === 'number' ? node.stats.players : 0
+    })) : [];
     res.status(200).json({
         status: 'ok',
         discord: discordReady ? 'connected' : 'connecting',
+        lavalink,
         uptimeSeconds: Math.round(process.uptime())
     });
 });
