@@ -60,9 +60,24 @@ function color(name, defaultValue) {
  * JSON format is also accepted:
  *   [{"name":"backup","host":"lava.example.com","port":443,"password":"pass","secure":true}]
  */
-function parseLavalinkNodes(raw) {
-    if (!raw || raw.trim() === '') return [];
+const DEFAULT_LAVALINK_PRIMARY = {
+    host: 'lava-v4.millohost.my.id',
+    port: 443,
+    password: 'https://discord.gg/mjS5J2K3ep',
+    secure: true
+};
+
+const DEFAULT_LAVALINK_BACKUPS = [
+    { name: 'backup-1', host: 'lavalink.naig.me', port: 443, password: 'naig1229', secure: true },
+    { name: 'backup-2', host: 'nodelink.gdjkhp.com', port: 443, password: 'youshallnotpass', secure: true }
+];
+
+function parseLavalinkNodes(raw, primaryHost) {
+    if (raw === undefined || raw.trim() === '') {
+        return DEFAULT_LAVALINK_BACKUPS.filter(n => n.host !== primaryHost);
+    }
     const text = raw.trim();
+    if (['none', 'off', 'false'].includes(text.toLowerCase())) return [];
 
     if (text.startsWith('[')) {
         try {
@@ -72,7 +87,7 @@ function parseLavalinkNodes(raw) {
                 port: Number(n.port) || 2333,
                 password: n.password || 'youshallnotpass',
                 secure: n.secure === true || n.secure === 'true'
-            })).filter(n => n.host);
+            })).filter(n => n.host && n.host !== primaryHost);
         } catch (err) {
             console.error('❌ LAVALINK_NODES is not valid JSON, ignoring it:', err.message);
             return [];
@@ -93,8 +108,10 @@ function parseLavalinkNodes(raw) {
             password: core.slice(2).join(':') || 'youshallnotpass',
             secure
         };
-    }).filter(n => n.host);
+    }).filter(n => n.host && n.host !== primaryHost);
 }
+
+const primaryLavalinkHost = env.LAVALINK_HOST || DEFAULT_LAVALINK_PRIMARY.host;
 
 const config = {
     discord: {
@@ -107,15 +124,15 @@ const config = {
     /**
      * 🎵 LAVALINK AUDIO SERVER CONFIGURATION
      * Primary node: LAVALINK_HOST / PORT / PASSWORD / SECURE
-     * Backup nodes: LAVALINK_NODES (see parseLavalinkNodes below)
+     * Backup nodes: LAVALINK_NODES (set to "none" to disable defaults)
      */
     lavalink: {
         name: env.LAVALINK_NAME || 'main',
-        host: env.LAVALINK_HOST || 'lavalink.bloxcraftcreations.dpdns.org',
-        port: int('LAVALINK_PORT', 443),
-        password: env.LAVALINK_PASSWORD || 'phoenix',
-        secure: bool('LAVALINK_SECURE', true),
-        backupNodes: parseLavalinkNodes(env.LAVALINK_NODES),
+        host: primaryLavalinkHost,
+        port: int('LAVALINK_PORT', DEFAULT_LAVALINK_PRIMARY.port),
+        password: env.LAVALINK_PASSWORD || DEFAULT_LAVALINK_PRIMARY.password,
+        secure: bool('LAVALINK_SECURE', DEFAULT_LAVALINK_PRIMARY.secure),
+        backupNodes: parseLavalinkNodes(env.LAVALINK_NODES, primaryLavalinkHost),
         searchPlatform: env.LAVALINK_SEARCH_PLATFORM || 'ytmsearch',
         restVersion: env.LAVALINK_REST_VERSION || 'v4',
         reconnectTries: int('LAVALINK_RECONNECT_TRIES', 5),
