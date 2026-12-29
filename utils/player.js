@@ -283,6 +283,7 @@ class PlayerHandler {
         });
 
         this.client.riffy.on('nodeError', (node, error) => {
+            if (error?.message?.includes('unknown event') || !node?.name) return;
             console.error('🔴 Riffy Node Error:', error.message);
         });
 

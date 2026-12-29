@@ -373,6 +373,7 @@ class AudioSubsystemIntegrationManager {
         });
         
         this.clientRuntimeInstance.riffy.on('nodeError', (audioNodeInstance, nodeErrorException) => {
+            if (!audioNodeInstance || !audioNodeInstance.name || (nodeErrorException && String(nodeErrorException.message).includes('unknown event'))) return;
             console.error(`🔴 Lavalink node "${audioNodeInstance.name}" error:`, nodeErrorException.message);
         });
     }

@@ -274,11 +274,21 @@ function init(discordClient) {
     // --- Lavalink ---
     const riffy = client.riffy;
     if (riffy) {
-        riffy.on('nodeDisconnect', (node) => down(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`, `主機：\`${node.host}:${node.port}\``));
-        riffy.on('nodeError', (node, err) => {
-            if (!node.connected) down(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`, `主機：\`${node.host}:${node.port}\`\n錯誤：${err && err.message ? err.message : err}`);
+        riffy.on('nodeDisconnect', (node) => {
+            if (!node || !node.name) return;
+            down(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`, `主機：\`${node.host}:${node.port}\``);
         });
-        riffy.on('nodeConnect', (node) => up(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`));
+        riffy.on('nodeError', (node, err) => {
+            // Riffy emits nodeError with a Player (missing name/host) on unknown NodeLink events (e.g. VolumeChangedEvent).
+            if (!node || !node.name || !node.host) return;
+            const msg = err && err.message ? err.message : String(err || '');
+            if (msg.includes('unknown event')) return;
+            if (!node.connected) down(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`, `主機：\`${node.host}:${node.port}\`\n錯誤：${msg}`);
+        });
+        riffy.on('nodeConnect', (node) => {
+            if (!node || !node.name) return;
+            up(`lavalink:${node.name}`, `Lavalink 節點「${node.name}」`);
+        });
     }
 
     // --- Discord gateway ---

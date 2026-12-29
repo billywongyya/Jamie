@@ -68,7 +68,7 @@ const DEFAULT_LAVALINK_PRIMARY = {
 };
 
 const DEFAULT_LAVALINK_BACKUPS = [
-    { name: 'backup-1', host: 'lavalink.naig.me', port: 443, password: 'naig1229', secure: true },
+    { name: 'backup-1', host: 'lavalinkv4.serenetia.com', port: 80, password: 'https://seretia.link/discord', secure: false },
     { name: 'backup-2', host: 'nodelink.gdjkhp.com', port: 443, password: 'youshallnotpass', secure: true }
 ];
 
